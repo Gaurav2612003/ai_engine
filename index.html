@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Chatbot - WhatsApp Test Interface</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;500;600&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --wa-green: #25D366;
+            --wa-teal: #075E54;
+            --wa-light-green: #DCF8C6;
+            --wa-white: #FFFFFF;
+            --wa-gray: #ECE5DD;
+            --wa-dark-gray: #303030;
+            --wa-text: #303030;
+            --wa-time: #667781;
+            --wa-incoming: #FFFFFF;
+            --wa-outgoing: #D9FDD3;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #E5DDD5;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect fill="%23E5DDD5" width="100" height="100"/><circle fill="%23D4CABD" cx="10" cy="10" r="1" opacity="0.1"/><circle fill="%23D4CABD" cx="60" cy="60" r="1" opacity="0.1"/></svg>');
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .whatsapp-container {
+            width: 100%;
+            max-width: 480px;
+            height: 100vh;
+            max-height: 900px;
+            background: white;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Header */
+        .chat-header {
+            background: var(--wa-teal);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+        
+        .back-arrow {
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 4px;
+        }
+        
+        .chat-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 18px;
+        }
+        
+        .chat-info {
+            flex: 1;
+            color: white;
+        }
+        
+        .chat-name {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+        
+        .chat-status {
+            font-size: 13px;
+            opacity: 0.8;
+        }
+        
+        .chat-status.typing {
+            color: #25D366;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; }
+        }
+        
+        .header-icons {
+            display: flex;
+            gap: 20px;
+            color: white;
+            font-size: 20px;
+        }
+        
+        .header-icons span {
+            cursor: pointer;
+            padding: 4px;
+        }
+        
+        /* Messages Area */
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 12px;
+            background: #E5DDD5;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" opacity="0.03"><path d="M150 0 L150 300 M0 150 L300 150" stroke="%23000000" stroke-width="0.5"/></svg>');
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .messages-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .messages-container::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 3px;
+        }
+        
+        /* Message Bubbles */
+        .message {
+            display: flex;
+            margin-bottom: 8px;
+            animation: messageSlide 0.3s ease-out;
+        }
+        
+        @keyframes messageSlide {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.outgoing {
+            justify-content: flex-end;
+        }
+        
+        .message.incoming {
+            justify-content: flex-start;
+        }
+        
+        .message-bubble {
+            max-width: 75%;
+            padding: 6px 7px 8px 9px;
+            border-radius: 7.5px;
+            position: relative;
+            box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+        }
+        
+        .message.incoming .message-bubble {
+            background: var(--wa-incoming);
+            border-top-left-radius: 0;
+        }
+        
+        .message.outgoing .message-bubble {
+            background: var(--wa-outgoing);
+            border-top-right-radius: 0;
+        }
+        
+        .message-text {
+            font-size: 14.2px;
+            line-height: 19px;
+            color: #303030;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+            margin-bottom: 4px;
+        }
+        
+        .message-time {
+            font-size: 11px;
+            color: var(--wa-time);
+            text-align: right;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 3px;
+            margin-top: 4px;
+        }
+        
+        .message.outgoing .message-time {
+            color: #667781;
+        }
+        
+        .checkmark {
+            font-size: 16px;
+            color: #53BDEB;
+        }
+        
+        /* Typing Indicator */
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 7.5px;
+            max-width: 75px;
+            box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+        }
+        
+        .typing-indicator.active {
+            display: flex;
+        }
+        
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #90949c;
+            animation: typing 1.4s infinite;
+        }
+        
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.7;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+        
+        /* Input Area */
+        .input-container {
+            background: #F0F0F0;
+            padding: 8px 12px;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.08);
+        }
+        
+        .input-icons {
+            display: flex;
+            gap: 12px;
+            padding: 8px 0;
+        }
+        
+        .input-icon {
+            font-size: 24px;
+            color: #54656F;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .input-icon:hover {
+            transform: scale(1.1);
+        }
+        
+        .message-input-wrapper {
+            flex: 1;
+            background: white;
+            border-radius: 21px;
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 42px;
+        }
+        
+        .message-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 15px;
+            font-family: inherit;
+            resize: none;
+            max-height: 100px;
+            overflow-y: auto;
+            line-height: 20px;
+        }
+        
+        .message-input::placeholder {
+            color: #667781;
+        }
+        
+        .message-input::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .message-input::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 3px;
+        }
+        
+        .emoji-icon {
+            font-size: 24px;
+            cursor: pointer;
+            color: #54656F;
+        }
+        
+        .send-button {
+            background: var(--wa-green);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 42px;
+            height: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 20px;
+            transition: background 0.2s, transform 0.2s;
+        }
+        
+        .send-button:hover {
+            background: #20BD5F;
+            transform: scale(1.05);
+        }
+        
+        .send-button:active {
+            transform: scale(0.95);
+        }
+        
+        .send-button:disabled {
+            background: #B3B3B3;
+            cursor: not-allowed;
+        }
+        
+        /* Date Divider */
+        .date-divider {
+            text-align: center;
+            margin: 16px 0;
+        }
+        
+        .date-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 6px 12px;
+            border-radius: 7.5px;
+            font-size: 12.5px;
+            color: #54656F;
+            box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.13);
+        }
+        
+        /* Configuration Panel */
+        .config-panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: white;
+            z-index: 100;
+            padding: 20px;
+            overflow-y: auto;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-out;
+        }
+        
+        .config-panel.active {
+            transform: translateX(0);
+        }
+        
+        .config-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #E9EDEF;
+        }
+        
+        .config-close {
+            font-size: 24px;
+            cursor: pointer;
+            color: #54656F;
+        }
+        
+        .config-title {
+            font-size: 20px;
+            font-weight: 500;
+            color: #303030;
+        }
+        
+        .config-section {
+            margin-bottom: 24px;
+        }
+        
+        .config-label {
+            font-size: 14px;
+            color: #54656F;
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        .config-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #E9EDEF;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+        }
+        
+        .config-input:focus {
+            outline: none;
+            border-color: var(--wa-green);
+        }
+        
+        .config-info {
+            font-size: 13px;
+            color: #667781;
+            margin-top: 6px;
+        }
+        
+        .clear-chat-btn {
+            width: 100%;
+            padding: 12px;
+            background: #FF3B30;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        
+        .clear-chat-btn:hover {
+            background: #E63329;
+        }
+    </style>
+</head>
+<body>
+    <div class="whatsapp-container">
+        <!-- Configuration Panel -->
+        <div class="config-panel" id="configPanel">
+            <div class="config-header">
+                <span class="config-close" onclick="toggleConfig()">←</span>
+                <h2 class="config-title">Bot Configuration</h2>
+            </div>
+            
+            <div class="config-section">
+                <label class="config-label">API Endpoint</label>
+                <input 
+                    type="text" 
+                    class="config-input" 
+                    id="apiEndpoint" 
+                    placeholder="http://localhost:8000/api/ask"
+                    value="http://localhost:8000/api/ask"
+                >
+                <p class="config-info">Your FastAPI /ask endpoint URL</p>
+            </div>
+            
+            <div class="config-section">
+                <label class="config-label">Bot ID</label>
+                <input 
+                    type="text" 
+                    class="config-input" 
+                    id="botId" 
+                    placeholder="my_bot_1"
+                    value="test_bot"
+                >
+                <p class="config-info">Unique identifier for your bot</p>
+            </div>
+            
+            <div class="config-section">
+                <label class="config-label">Chat ID</label>
+                <input 
+                    type="text" 
+                    class="config-input" 
+                    id="chatId" 
+                    placeholder="user_123"
+                    value="test_user"
+                >
+                <p class="config-info">Unique identifier for this chat session</p>
+            </div>
+            
+            <div class="config-section">
+                <button class="clear-chat-btn" onclick="clearChat()">Clear Chat History</button>
+            </div>
+        </div>
+        
+        <!-- Chat Header -->
+        <div class="chat-header">
+            <span class="back-arrow" onclick="toggleConfig()">←</span>
+            <div class="chat-avatar">🤖</div>
+            <div class="chat-info">
+                <div class="chat-name">RAG Chatbot</div>
+                <div class="chat-status" id="status">online</div>
+            </div>
+            <div class="header-icons">
+                <span onclick="toggleConfig()">⋮</span>
+            </div>
+        </div>
+        
+        <!-- Messages Area -->
+        <div class="messages-container" id="messagesContainer">
+            <div class="date-divider">
+                <span class="date-badge" id="todayDate">TODAY</span>
+            </div>
+            
+            <div class="message incoming">
+                <div class="message-bubble">
+                    <div class="message-text">Hi! I'm your RAG chatbot. Ask me anything about the documents you've uploaded! 📚</div>
+                    <div class="message-time">
+                        <span id="welcomeTime">12:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Input Area -->
+        <div class="input-container">
+            <div class="input-icons">
+                <span class="input-icon">😊</span>
+            </div>
+            <div class="message-input-wrapper">
+                <textarea 
+                    class="message-input" 
+                    id="messageInput" 
+                    placeholder="Type a message"
+                    rows="1"
+                ></textarea>
+            </div>
+            <button class="send-button" id="sendButton" onclick="sendMessage()">
+                ➤
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        let config = {
+            apiEndpoint: 'http://localhost:8000/api/ask',
+            botId: 'test_bot',
+            chatId: 'test_user'
+        };
+        
+        // Load config from localStorage
+        function loadConfig() {
+            const saved = localStorage.getItem('chatbotConfig');
+            if (saved) {
+                config = JSON.parse(saved);
+                document.getElementById('apiEndpoint').value = config.apiEndpoint;
+                document.getElementById('botId').value = config.botId;
+                document.getElementById('chatId').value = config.chatId;
+            }
+        }
+        
+        // Save config to localStorage
+        function saveConfig() {
+            config.apiEndpoint = document.getElementById('apiEndpoint').value;
+            config.botId = document.getElementById('botId').value;
+            config.chatId = document.getElementById('chatId').value;
+            localStorage.setItem('chatbotConfig', JSON.stringify(config));
+        }
+        
+        // Toggle configuration panel
+        function toggleConfig() {
+            const panel = document.getElementById('configPanel');
+            panel.classList.toggle('active');
+            if (!panel.classList.contains('active')) {
+                saveConfig();
+            }
+        }
+        
+        // Initialize
+        function init() {
+            loadConfig();
+            
+            // Set current time for welcome message
+            const now = new Date();
+            document.getElementById('welcomeTime').textContent = formatTime(now);
+            document.getElementById('todayDate').textContent = formatDate(now);
+            
+            // Auto-resize textarea
+            const input = document.getElementById('messageInput');
+            input.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+            });
+            
+            // Send on Enter (Shift+Enter for new line)
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            // Load chat history
+            loadChatHistory();
+        }
+        
+        // Format time
+        function formatTime(date) {
+            return date.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: false 
+            });
+        }
+        
+        // Format date
+        function formatDate(date) {
+            const today = new Date();
+            if (date.toDateString() === today.toDateString()) {
+                return 'TODAY';
+            }
+            return date.toLocaleDateString('en-US', { 
+                month: 'short', 
+                day: 'numeric' 
+            }).toUpperCase();
+        }
+        
+        // Add message to chat
+        function addMessage(text, type = 'outgoing', showTime = true) {
+            const container = document.getElementById('messagesContainer');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            const time = showTime ? formatTime(new Date()) : '';
+            const checkmark = type === 'outgoing' ? '<span class="checkmark">✓✓</span>' : '';
+            
+            messageDiv.innerHTML = `
+                <div class="message-bubble">
+                    <div class="message-text">${escapeHtml(text)}</div>
+                    ${showTime ? `
+                        <div class="message-time">
+                            <span>${time}</span>
+                            ${checkmark}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
+            
+            return messageDiv;
+        }
+        
+        // Show typing indicator
+        function showTyping() {
+            const container = document.getElementById('messagesContainer');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message incoming';
+            typingDiv.id = 'typingIndicator';
+            typingDiv.innerHTML = `
+                <div class="typing-indicator active">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            `;
+            container.appendChild(typingDiv);
+            container.scrollTop = container.scrollHeight;
+            
+            // Update status
+            document.getElementById('status').textContent = 'typing...';
+            document.getElementById('status').classList.add('typing');
+        }
+        
+        // Hide typing indicator
+        function hideTyping() {
+            const typing = document.getElementById('typingIndicator');
+            if (typing) {
+                typing.remove();
+            }
+            document.getElementById('status').textContent = 'online';
+            document.getElementById('status').classList.remove('typing');
+        }
+        
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Save chat history
+        function saveChatHistory() {
+            const messages = [];
+            document.querySelectorAll('.message').forEach(msg => {
+                const text = msg.querySelector('.message-text')?.textContent;
+                const type = msg.classList.contains('outgoing') ? 'outgoing' : 'incoming';
+                if (text) {
+                    messages.push({ text, type });
+                }
+            });
+            localStorage.setItem('chatHistory', JSON.stringify(messages));
+        }
+        
+        // Load chat history
+        function loadChatHistory() {
+            const history = localStorage.getItem('chatHistory');
+            if (history) {
+                const messages = JSON.parse(history);
+                messages.forEach(msg => {
+                    if (!msg.text.includes("I'm your RAG chatbot")) {
+                        addMessage(msg.text, msg.type, false);
+                    }
+                });
+            }
+        }
+        
+        // Clear chat
+        function clearChat() {
+            if (confirm('Clear all chat history?')) {
+                localStorage.removeItem('chatHistory');
+                const container = document.getElementById('messagesContainer');
+                container.innerHTML = `
+                    <div class="date-divider">
+                        <span class="date-badge">${formatDate(new Date())}</span>
+                    </div>
+                    <div class="message incoming">
+                        <div class="message-bubble">
+                            <div class="message-text">Hi! I'm your RAG chatbot. Ask me anything about the documents you've uploaded! 📚</div>
+                            <div class="message-time">
+                                <span>${formatTime(new Date())}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                toggleConfig();
+            }
+        }
+        
+        // Send message
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message
+            addMessage(message, 'outgoing');
+            input.value = '';
+            input.style.height = 'auto';
+            
+            // Disable send button
+            const sendBtn = document.getElementById('sendButton');
+            sendBtn.disabled = true;
+            
+            // Show typing indicator
+            showTyping();
+            
+            try {
+                // Call API
+                const response = await fetch(config.apiEndpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        bot_id: config.botId,
+                        chat_id: config.chatId,
+                        question: message
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // Hide typing
+                hideTyping();
+                
+                // Add bot response
+                const botMessage = data.response || data.answer || 'Sorry, I couldn\'t generate a response.';
+                addMessage(botMessage, 'incoming');
+                
+                // Save history
+                saveChatHistory();
+                
+            } catch (error) {
+                console.error('Error:', error);
+                hideTyping();
+                
+                addMessage(
+                    `❌ Error: ${error.message}\n\nPlease check:\n• API endpoint is correct\n• Backend server is running\n• CORS is enabled`, 
+                    'incoming'
+                );
+            } finally {
+                sendBtn.disabled = false;
+                input.focus();
+            }
+        }
+        
+        // Initialize on load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
